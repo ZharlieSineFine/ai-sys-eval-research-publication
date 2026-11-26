@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+~$*
+
+# Obsidian (if someone opens this folder as its own vault)
+.obsidian/
+
+# Python and notebooks
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Large run outputs: keep in shared storage and link to them
+outputs/
+*.jsonl.gz
