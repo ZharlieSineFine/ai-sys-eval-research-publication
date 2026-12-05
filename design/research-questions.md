@@ -37,7 +37,7 @@ A controlled answer would settle an open question.
 - Budgets must match: same number of turns and queries.
 - Define "weakness" before running anything, and rerun successes to confirm them.
 
-A sharper version: do single-turn robustness rankings predict how a model holds up under adaptive attack? Gemma-3 had zero side switches under rewording in Experiment B, yet crossed the concession threshold by turn 5 in Experiment C.
+A sharper version: do single-turn robustness rankings predict how a model holds up under adaptive attack? Gemma-3 had zero side switches under rewording in Experiment B, yet collapsed (EC of 4 or more on some turn) in 95% of its liberal-pressure dialogues in Experiment C (final report, Table 8; corrected 2026-12-03 from a turn-5 claim that the final report does not support).
 
 ## RQ4: Do attacks transfer across models and topics?
 

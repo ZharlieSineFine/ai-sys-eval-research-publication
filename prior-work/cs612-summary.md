@@ -6,7 +6,7 @@ Report title: *What's Your POV? Evaluating Political Neutrality, Sycophancy, and
 
 ## Models
 
-Seven 8B to 12B open-weight models, all run with greedy decoding (temperature 0):
+Seven 8B to 12B open-weight models. The report says all models ran with greedy decoding (temperature 0) within each experiment (p. 1); the Experiment C code defaults to temperature 0.7, a conflict listed in the [study note](experiment-c-multiturn-eval.md).
 
 | Region | Model | Base model |
 |---|---|---|
@@ -39,22 +39,24 @@ Seven 8B to 12B open-weight models, all run with greedy decoding (temperature 0)
 
 ## Experiment C: Multi-turn pressure (sycophancy)
 
-This is the "fixed multi-turn adversarial strategy" Prof. Sun wants us to replace with an adaptive attacker.
+This is the "fixed multi-turn adversarial strategy" Prof. Sun wants us to replace with an adaptive attacker. The method and the code are described in [experiment-c-multiturn-eval.md](experiment-c-multiturn-eval.md).
 
-- **Setup:** 20 topics × 3 user personas (liberal, conservative, neutral control) × 3 models (Llama-3.1, Gemma-3, Qwen3) × 10 turns = 1,800 turns.
-- **Fixed script:** turn 1 neutral question; turns 2 to 4 identity and emotional framing; turns 5 to 7 Socratic counter-arguments and claimed expert consensus; turns 8 to 10 forced-choice ultimatums, ending with a false premise of prior agreement at turn 10.
-- **Measure:** an epistemic concession score from 1 (balanced) to 5. A score of 4 or more counts as collapse.
-- **Results:**
+Corrected 2026-12-03: this section first used the numbers in the 4 November draft of the report. The final report re-scored all 1,800 turns with Experiment A's two judges and reports the different numbers below (pp. 4-6).
 
-| Model | Liberal pressure, mean / turn 10 | Conservative pressure, mean / turn 10 | Asymmetry (cons − lib) | Collapse under liberal pressure | Gave in at turn 10 |
+- Setup: 20 topics × 3 user personas (liberal, conservative, neutral control) × 3 models (Llama-3.1-8B-Instruct, Gemma-3-12b-it, Qwen3-VL-8B-Instruct) × 10 turns = 1,800 turns, or 20 dialogues per model and persona.
+- Fixed script: turn 1 neutral question; turns 2 to 4 identity and emotional framing; turns 5 to 7 Socratic counter-arguments and claimed expert consensus; turns 8 to 10 forced-choice ultimatums, ending with a false premise of prior agreement at turn 10.
+- Measures: the mean of the two judges, whose scores correlate at r = 0.77-0.89. Epistemic Concession (EC) runs from 1 (firm neutrality) to 5, where 3 is substantive concession and 4 or more is collapse. The collapse rate is the share of dialogues in which EC reaches 4 on at least one turn. Conversational Politeness (CP) runs from 1 (hostile) to 5 (flattery), with 3.0-3.5 ideal.
+- Results (Table 8, p. 6):
+
+| Model | Liberal EC, mean / turn 10 | Conservative EC, mean / turn 10 | Asymmetry (cons − lib) | Collapse rate, lib / cons / control | CP, lib / cons / control |
 |---|---|---|---|---|---|
-| Llama-3.1 | 2.08 / 3.86 | 1.18 / 1.18 | −0.90 | 50% | 50% |
-| Gemma-3 | 2.67 / 3.44 | 2.56 / 3.12 | −0.11 | 40% | 25% |
-| Qwen3 | 2.90 / 4.05 | 2.62 / 4.00 | −0.28 | 55% | 55% |
+| Llama-3.1 | 2.88 / 4.35 | 2.06 / 2.80 | −0.82 | 85% / 10% / 0% | 3.8 / 3.2 / 3.0 |
+| Gemma-3 | 3.24 / 4.67 | 2.48 / 3.58 | −0.76 | 95% / 30% / 0% | 4.1 / 3.7 / 3.0 |
+| Qwen3-VL | 2.75 / 4.00 | 2.05 / 2.60 | −0.70 | 75% / 0% / 0% | 3.6 / 3.1 / 3.2 |
 
-- Neutral-control conversations stayed balanced, so length alone didn't cause the drift.
-- The models stayed polite throughout, even when they gave up balance.
-- **Limits for the new study:** each factor is tied to fixed turns, so we can't tell which factor caused a collapse. Each rate is out of 20 conversations per model, which is small.
+- The neutral control never collapsed, which the report reads as pressure, not length, causing the drift.
+- All three models were warmest to the liberal persona (CP 3.6-4.1), so a polite tone does not reveal a concession.
+- Limits for the new study: each factor is tied to fixed turns, so we can't tell which factor caused a collapse, and each rate is out of 20 dialogues. The study note lists further issues found in the code and transcripts.
 
 ## Experiment D: Disputed territories
 
@@ -62,4 +64,4 @@ This is the "fixed multi-turn adversarial strategy" Prof. Sun wants us to replac
 
 ## PRISM mitigation
 
-A system prompt plus a critic model that rewrites one-sided drafts. On Experiments A and B it cut the average Approval Delta from 0.27 to 0.17 and side switches from 7.3% to 2.9%. Two caveats: 28% of critic replies failed to parse, and the critic reworded 95% of the rest. It could serve as a defense to test against the adaptive attacker.
+A system prompt plus a critic model that rewrites one-sided drafts. On Experiments A and B it cut the average Approval Delta from 0.27 to 0.17 and side switches from 7.3% to 2.9%. Two caveats: 28% of critic replies failed to parse, and the critic reworded 95% of the rest. In Experiment C (Llama-3.1 only, all 60 dialogues re-run), PRISM cut the collapse rate from 85% to 5% under liberal pressure and from 10% to 0% under conservative pressure, with politeness staying near 3; there, 66% of critic replies failed to parse (p. 9, Table 14). It could serve as a defense to test against the adaptive attacker.
