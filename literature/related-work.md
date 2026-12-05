@@ -2,6 +2,8 @@
 
 Status: checked 2026-11-18 and 2026-11-26. For most papers we read the abstract and part of the text, not the whole paper. The "Read" column says how much. Search again before submitting: check who cites Fu et al. and Nogueira et al. on Semantic Scholar.
 
+The [reference library](references/README.md) (2026-12-03) has PDFs and summaries for these papers and for four that are not yet in the table: PReSS (Kabir et al. 2026), LLM-Ideoplasticity (Sakhawat et al. 2026), Ruiz et al. 2026, and PoliticsBench (Khetan and Khetan 2026).
+
 ## Comparison
 
 | Paper | Turns | Adaptive user? | Factors varied | Separates sycophancy from valid persuasion? | Left vs. right | Read |

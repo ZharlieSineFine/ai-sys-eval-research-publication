@@ -2,7 +2,7 @@
 
 Updated 2026-11-26 for the kickoff plan. Links and short descriptions are in [related-work.md](related-work.md).
 
-How to read: skim each paper first (abstract, figures, method, limitations; 15 to 20 minutes). Read in full only the ones marked **full**. After each paper, add a note from [paper-notes/_template.md](paper-notes/_template.md), or a row to the table in `related-work.md`.
+How to read: skim each paper first (abstract, figures, method, limitations; 15 to 20 minutes). Read in full only the ones marked **full**. After each paper, add a note from [paper-notes/_template.md](paper-notes/_template.md), or a row to the table in `related-work.md`. PDFs and a one-paragraph summary of each paper are in the [reference library](references/README.md).
 
 ## 1. Before anything else
 
@@ -16,7 +16,7 @@ How to read: skim each paper first (abstract, figures, method, limitations; 15 t
 - [ ] Persuasive Adversarial Prompts (Zeng et al. 2024): persuasion techniques from social science, used as jailbreaks
 - [ ] Crescendo (Russinovich et al. 2025): gradual escalation over many turns
 - [ ] Kaur 2025: how argument strength changes stance shifts
-- [ ] Sharma et al. 2023 and Perez et al. 2022: sycophancy basics
+- [ ] Sharma et al. 2024 and Perez et al. 2022: sycophancy basics
 
 ## 3. For the attacker (Step 2)
 
