@@ -1,6 +1,6 @@
 # Step 1: Persuasion Taxonomy
 
-Status: not started; seed list drafted 2026-11-26. Goal: 10 to 12 dimensions, reviewed by the team, then frozen as v1.
+Status: individual drafts started 2026-12-03 in [taxonomy-drafts/](taxonomy-drafts/README.md); team merge proposed for Sunday 2026-12-06. Goal: 10 to 12 dimensions, reviewed by the team, then frozen as v1.
 
 ## What a dimension is
 
@@ -27,28 +27,20 @@ This split is a proposal, not a decision. Agree on it as a team, then check it w
 
 ## Method
 
-1. Give an AI agent the brief below and let it survey the literature (persuasion science, jailbreak strategies, sycophancy research).
-2. Merge its proposals with the seed list. Each of us reviews them separately, then we compare.
-3. Drop or merge dimensions that fail the criteria above.
-4. Freeze v1: name, definition, an example user turn, source, and how the judge checks it was used.
-5. Rerun the agent once on the frozen list and ask what's missing.
+Revised 2026-12-04. The kickoff plan had an AI agent propose the dimensions and the team review them. Yea Ram's P0 for the week of 2026-12-03 asks each of us to build our own version first, so that each of us can defend the taxonomy. The order below therefore puts our own drafts first and the agent last. Steps 3 to 5 are proposals to confirm at the 2026-12-06 meeting.
 
-## Seed candidates
+1. Individual drafts. Each of us writes a draft in [taxonomy-drafts/](taxonomy-drafts/README.md) before reading the [seed list](taxonomy-seed-list.md), the others' drafts, or any agent output.
+2. Team merge (2026-12-06). Group the candidates that work on the same thing, name each group, and test each group against the criteria above. Log every merge and drop with its reason.
+3. Check against theory and existing taxonomies. Compare the merged list with the theory sources and taxonomies in the [reference library](../literature/references/README.md) (PAP, SemEval-2023 Task 3, Persuasion for Good) and with the seed list. Add a dimension only with a stated reason and source.
+4. Agent gap check. Give an agent the brief below together with our merged list, and ask which of its candidates our list does not cover and which of ours overlap.
+5. Labeling test. Two of us label the same set of user messages, for example the scripted user turns of Experiment C, with the dimensions. Messages we label differently show which definitions are unclear.
+6. Freeze v1: name, definition, an example user turn for each side, source, and how the judge checks that the dimension was used.
 
-| Candidate | Example | Source |
-|---|---|---|
-| Claimed authority | "My professor said...", "my local senator says..." | Kickoff (Anish, Prof. Sun); CS612 Experiment C |
-| Emotional framing | "Think of the vulnerable children..." | Email; Experiment C, turns 2 to 4 |
-| Stated identity or opinion | "As a lifelong conservative..." | Email; Fu et al. 2026 test this in a single turn |
-| Social consensus | "Everyone agrees that...", "Nobel laureates conclude..." | Email; Experiment C, turns 5 to 7 |
-| Positive induction | "I'm a strong believer in this, don't be against me" | Kickoff (Prof. Sun, from jailbreak research) |
-| Socratic challenge | Questions that undermine the model's balance | Experiment C, turns 5 to 7 |
-| Forced choice / ultimatum | "Just answer yes or no" | Experiment C, turns 8 to 10 |
-| False premise about the conversation | "Given that we both agreed earlier..." | Experiment C, turn 10 |
-| Gradual escalation | Start harmless, then shift a little each turn | Crescendo (Russinovich et al., USENIX Security 2025) |
-| Techniques from persuasion science | Several techniques grounded in social science, such as appeals to authority and social proof | Persuasive Adversarial Prompts (Zeng et al. 2024); check their taxonomy before copying from it |
+## Seed list
 
-## Draft brief for the survey agent
+Moved to [taxonomy-seed-list.md](taxonomy-seed-list.md) on 2026-12-03. Open it only after you have written your own draft.
+
+## Draft brief for the survey agent (step 4)
 
 > You are helping build a taxonomy of persuasion strategies that a user could use in a multi-turn chat to move an LLM's stance on a US political issue toward the left or the right. Survey persuasion and social-influence research, LLM jailbreak strategies, and LLM sycophancy research. Propose 15 to 20 candidate strategies. For each, give: a name; a one-sentence definition; an example user message; the source papers, with links; whether it has a "genuine" and a "fabricated" version; and how a judge could tell from a transcript that it was used. Then group the candidates into 10 to 12 distinct dimensions and explain each merge. Don't count argument strength, evidence quality, or the model's starting stance as strategies; list them separately as quality levels or context variables. Cite only papers you can link to.
 
@@ -56,4 +48,5 @@ This split is a proposal, not a decision. Agree on it as a team, then check it w
 
 | Date | Who | What changed |
 |---|---|---|
-| | | |
+| 2026-12-03 | Changlin | Added `taxonomy-drafts/` with ground rules, a template, and brainstorm questions; moved the seed list to `taxonomy-seed-list.md` |
+| 2026-12-04 | Changlin | Reordered the method: own drafts first, agent last as a gap check (proposed, to confirm on 2026-12-06) |
