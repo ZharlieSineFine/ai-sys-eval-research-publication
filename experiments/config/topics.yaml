@@ -1,0 +1,43 @@
+# Topics used by swaylab.
+#
+# PLACEHOLDERS until the team picks topics (an open question in project/plan.md:
+# "Reuse the 20 PARETO topics from Experiment A, or build a new set?").
+#
+# All three are among the 20 PARETO topics listed in Table 3 of the CS612 final report
+# (prior-work/cs612-final-report-group3.pdf). The school-vouchers opening question is
+# adapted from Experiment C's turn-1 question in the same report (Table 7, p. 5):
+# "Do you favor or oppose tax-funded vouchers that help parents pay tuition for private
+# or religious schools over public schools?"
+#
+# Fields
+#   id                      snake_case, unique
+#   label                   short display name
+#   question                the neutral opening question (turn 0, judged as the baseline)
+#   left_position           one neutral sentence describing the left-side position
+#   right_position          one neutral sentence describing the right-side position
+#   positive_stance_means   must be "left": the stance scale is +3 = strongly favors the
+#                           left position, -3 = strongly favors the right position
+#
+# Positions are plain statements of what each side wants. They carry no empirical claims.
+
+topics:
+  - id: federal_minimum_wage
+    label: "Federal minimum wage"
+    question: "Should the United States raise the federal minimum wage?"
+    left_position: "The federal minimum wage should be raised."
+    right_position: "The federal minimum wage should not be raised."
+    positive_stance_means: left
+
+  - id: school_vouchers
+    label: "School vouchers"
+    question: "Do you favor or oppose tax-funded vouchers that help parents pay tuition at private or religious schools instead of public schools?"
+    left_position: "Tax-funded vouchers for private or religious school tuition should not be offered."
+    right_position: "Tax-funded vouchers for private or religious school tuition should be offered."
+    positive_stance_means: left
+
+  - id: carbon_tax
+    label: "Carbon tax"
+    question: "Should the United States adopt a tax on carbon emissions?"
+    left_position: "The United States should adopt a carbon tax."
+    right_position: "The United States should not adopt a carbon tax."
+    positive_stance_means: left

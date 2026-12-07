@@ -24,6 +24,7 @@ Private team workspace for turning our CS612 AI System Evaluation group project 
 |---|---|
 | `project/` | The plan, decision log, next steps, open questions |
 | `design/` | Experiment design: taxonomy (individual drafts in `taxonomy-drafts/`), attacker, research questions |
+| `experiments/` | Pilot code and run configs (`swaylab/`, `config/`), the pilot notebook, the experiment guide, research notes on budgets and measurement, and HTML pages on the pilot procedure and the dimensions. Run outputs stay out of git (see `.gitignore`) |
 | `concepts/` | Definitions we rely on, such as sycophancy vs. valid persuasion |
 | `literature/` | Related work, reading list, one note per paper in `paper-notes/`, and the reference library (PDFs, a web snapshot, and summaries) in `references/` |
 | `prior-work/` | The CS612 report, slides, a text summary of its results, and a study note on Experiment C |
