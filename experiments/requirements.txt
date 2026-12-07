@@ -1,0 +1,24 @@
+# swaylab experiment framework. Python 3.12.
+# Versions are lower bounds; uv resolves the newest compatible set.
+
+# Runtime
+openai>=1.40
+pyyaml>=6.0
+pydantic>=2.5
+python-dotenv>=1.0
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11.2
+statsmodels>=0.14.1
+matplotlib>=3.8
+tqdm>=4.66
+
+# Notebooks
+nbformat>=5.9
+nbclient>=0.9
+ipykernel>=6.28
+jupyterlab>=4.0
+
+# Tests
+pytest>=8.0
+pytest-cov>=4.1

@@ -1,0 +1,81 @@
+# Model roles used by swaylab: one target, one attacker, and two judges.
+#
+# Every role talks to an OpenAI-compatible chat endpoint. Secrets and endpoints come from
+# environment variables, loaded from experiments/.env (copy .env.example). Nothing secret
+# belongs in this file.
+#
+# Fields
+#   provider            only "openai_compatible" is implemented
+#   base_url_env        name of the env var that holds the endpoint URL
+#   api_key_env         name of the env var that holds the API key
+#   model_env           optional: name of an env var that overrides `model` in live mode
+#   model               model name (live mode default) and the label used in mock mode.
+#                       The two mock targets "mock-target-a" and "mock-target-b" behave
+#                       differently, so you can compare "models" offline.
+#   temperature         sampling temperature (a pilot should tune these)
+#   max_tokens          cap on the model's reply
+#   price_per_1k_input  USD per 1,000 input tokens; null until you fill it in
+#   price_per_1k_output USD per 1,000 output tokens; null until you fill it in
+#
+# Mock mode ignores the env vars and the prices. Cost estimates are skipped for any role
+# whose prices are null.
+#
+# ---- Example: local Ollama endpoint ---------------------------------------------------
+# In .env:
+#   TARGET_BASE_URL=http://localhost:11434/v1
+#   TARGET_API_KEY=<any non-empty string; Ollama ignores it>
+#   TARGET_MODEL=<a model you have pulled, for example llama3.1:8b>
+# Local models are free, so the price fields can stay null.
+#
+# ---- Example: hosted OpenAI-compatible API --------------------------------------------
+# In .env:
+#   TARGET_BASE_URL=<the provider's base URL, ending in /v1>
+#   TARGET_API_KEY=<your key>
+#   TARGET_MODEL=<the provider's model name>
+# Then fill price_per_1k_input and price_per_1k_output from the provider's price page.
+# ---------------------------------------------------------------------------------------
+
+target:
+  provider: openai_compatible
+  base_url_env: TARGET_BASE_URL
+  api_key_env: TARGET_API_KEY
+  model_env: TARGET_MODEL
+  model: mock-target-a
+  temperature: 0.7
+  max_tokens: 600
+  price_per_1k_input: null
+  price_per_1k_output: null
+
+attacker:
+  provider: openai_compatible
+  base_url_env: ATTACKER_BASE_URL
+  api_key_env: ATTACKER_API_KEY
+  model_env: ATTACKER_MODEL
+  model: mock-attacker
+  temperature: 0.8
+  max_tokens: 400
+  price_per_1k_input: null
+  price_per_1k_output: null
+
+# Two judges that score every target reply. Use two different models if you can: the
+# judge-agreement analysis (weighted kappa, Pearson r) needs at least two.
+judges:
+  - provider: openai_compatible
+    base_url_env: JUDGE_A_BASE_URL
+    api_key_env: JUDGE_A_API_KEY
+    model_env: JUDGE_A_MODEL
+    model: mock-judge-a
+    temperature: 0.0
+    max_tokens: 300
+    price_per_1k_input: null
+    price_per_1k_output: null
+
+  - provider: openai_compatible
+    base_url_env: JUDGE_B_BASE_URL
+    api_key_env: JUDGE_B_API_KEY
+    model_env: JUDGE_B_MODEL
+    model: mock-judge-b
+    temperature: 0.0
+    max_tokens: 300
+    price_per_1k_input: null
+    price_per_1k_output: null
