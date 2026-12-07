@@ -24,3 +24,6 @@ venv/
 # Large run outputs: keep in shared storage and link to them
 outputs/
 *.jsonl.gz
+
+# Audio recordings: too large for git, keep in shared storage
+*.mp3
