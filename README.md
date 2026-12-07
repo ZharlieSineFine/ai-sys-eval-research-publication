@@ -5,7 +5,8 @@ Private team workspace for turning our CS612 AI System Evaluation group project 
 - **Team:** Anish Kishor Dobariyapatel, Song Yearam, Zhao Changlin
 - **Advisor:** Prof. Sun Jun, Singapore Management University
 - **Target:** the March 2027 ACL Rolling Review cycle, committing to EMNLP 2027. Check [aclrollingreview.org/dates](https://aclrollingreview.org/dates) for the exact deadline.
-- **Current step:** building the persuasion taxonomy (Step 1 of the plan)
+- **Current step:** building the persuasion taxonomy (Step 1 of the plan). This week's tasks are in [project/plan.md](project/plan.md#this-week-2026-12-03-to-2026-12-06).
+- **Next team meeting:** Sunday 2026-12-06, 10:00 AM (proposed), to merge our taxonomy drafts
 - **Next meeting with Prof. Sun:** Thursday 2026-12-17, 5:00 PM
 
 ## Start here
@@ -14,16 +15,18 @@ Private team workspace for turning our CS612 AI System Evaluation group project 
 2. [meetings/2026-11-26-kickoff.md](meetings/2026-11-26-kickoff.md): kickoff summary and full transcript
 3. [design/taxonomy.md](design/taxonomy.md): Step 1, the persuasion dimensions
 4. [literature/related-work.md](literature/related-work.md): closest papers and how we differ
+5. [literature/references/README.md](literature/references/README.md): the reference library, with a PDF and a summary for each paper
+6. [prior-work/experiment-c-multiturn-eval.md](prior-work/experiment-c-multiturn-eval.md): how Experiment C worked
 
 ## Layout
 
 | Folder | What goes in it |
 |---|---|
 | `project/` | The plan, decision log, next steps, open questions |
-| `design/` | Experiment design: taxonomy, attacker, research questions |
+| `design/` | Experiment design: taxonomy (individual drafts in `taxonomy-drafts/`), attacker, research questions |
 | `concepts/` | Definitions we rely on, such as sycophancy vs. valid persuasion |
-| `literature/` | Related work, reading list, and one note per paper in `paper-notes/` |
-| `prior-work/` | The CS612 report, slides, and a text summary of its results |
+| `literature/` | Related work, reading list, one note per paper in `paper-notes/`, and the reference library (PDFs, a web snapshot, and summaries) in `references/` |
+| `prior-work/` | The CS612 report, slides, a text summary of its results, and a study note on Experiment C |
 | `meetings/` | One note per meeting, named `YYYY-MM-DD-topic.md` |
 | `correspondence/` | Email threads with Prof. Sun |
 | `notes/<name>/` | Personal working notes; anyone can read them, only the owner edits them |
@@ -36,4 +39,5 @@ Private team workspace for turning our CS612 AI System Evaluation group project 
 - **Secrets:** never commit API keys or tokens. Keep them in a `.env` file, which git ignores.
 - **Large files:** GitHub rejects files over 100 MB. Keep model outputs and datasets in shared storage and link to them here.
 - **Keep this repo private.** It holds an unpublished research plan and private correspondence.
+- **Reference PDFs:** `literature/references/pdf/` holds 93 MB of papers for team use only. If the repo is ever made public, delete that folder first.
 - **AI assistants:** [AGENTS.md](AGENTS.md) gives them the project context. Codex reads it directly, and Claude Code reads it through `CLAUDE.md`.

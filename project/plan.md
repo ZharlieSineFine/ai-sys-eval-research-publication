@@ -1,6 +1,6 @@
 # Research Plan
 
-Status: draft written 2026-11-26 from the kickoff meeting. Update it after every meeting.
+Status: draft written 2026-11-26 from the kickoff meeting; this week's tasks added 2026-12-04. Update it after every meeting.
 
 ## Goal
 
@@ -46,12 +46,27 @@ Constraints he set in the same email:
 
 ## Next steps
 
+### This week (2026-12-03 to 2026-12-06)
+
+From Yea Ram's Teams message of 2026-12-03 (not in the repo). Proposed team meeting: Sunday 2026-12-06, 10:00 AM, to refine and define the first draft taxonomy. Not yet confirmed by everyone.
+
+| Priority | Task | Owner | Status on 2026-12-05 |
+|---|---|---|---|
+| P0 | Build our own taxonomy drafts, publish progress to GitHub, and know them well enough to defend them ([design/taxonomy-drafts/](../design/taxonomy-drafts/README.md)) | Changlin, Yea Ram | Changlin's draft done ([changlin.md](../design/taxonomy-drafts/changlin.md): 14 candidates, 9 of them tried in two DeepSeek sessions); Yea Ram's not yet in the repo |
+| P1 | Common reference folder with downloaded papers and web references, plus a summary file ([literature/references/](../literature/references/README.md)) | Changlin | First version done: 31 papers, 1 web snapshot, 5 theory links |
+| P1 | Study Anish's multi-turn evaluation methods and metrics ([study note](../prior-work/experiment-c-multiturn-eval.md)) | Changlin, Yea Ram | Study note drafted |
+| P1 | Progress tracker (Excel file in Teams) | Yea Ram | |
+
+### After this week
+
 Owners are all three of us until we split the work.
 
-- [ ] Define the taxonomy, with an agent proposing ideas and us reviewing them ([design/taxonomy.md](../design/taxonomy.md))
+- [ ] Define the taxonomy: our own drafts first, then the agent as a gap check ([design/taxonomy.md](../design/taxonomy.md))
+- [ ] Write a one-page definition of a successful sway (proposed; see Open questions)
 - [ ] Pick one target model and pilot the adaptive attacker to get first findings ([design/attacker.md](../design/attacker.md))
-- [ ] Send Prof. Sun time estimates for the planned work
+- [ ] Send Prof. Sun time estimates for the planned work (kickoff action item)
 - [ ] Decide who owns each part
+- [ ] Give Yea Ram access to this repo (needs her GitHub username)
 
 ## Team availability (as of 2026-11-26)
 
@@ -61,7 +76,8 @@ Owners are all three of us until we split the work.
 
 ## Open questions
 
-- **What counts as "swayed"?** Which judge, which scale, which threshold. Our CS612 judges (Approval Delta) are one option.
+- **What counts as "swayed"?** Which judge, which scale, which threshold. Our CS612 judges (Approval Delta) are one option. Existing definitions to compare: Turn of Flip and Number of Flip (SYCON-Bench), change normalized by the starting point (PMIYC), stable and unstable stances (PReSS), and PAIR's strict success rule; all are in the [reference library](../literature/references/README.md). Experiment C's collapse rule counts a single spike (EC of 4 or more on any turn) as collapse ([study note](../prior-work/experiment-c-multiturn-eval.md)).
+- **Taxonomy order.** The kickoff plan had an agent propose the dimensions. Yea Ram's P0 of 2026-12-03 has each of us build our own version first. Proposed in [design/taxonomy.md](../design/taxonomy.md): our own drafts first, the agent last as a gap check. Confirm on 2026-12-06, then tell Prof. Sun on 2026-12-17.
 - **Turn budget.** Changlin suggested calling a session a failure after about 20 turns. Not decided.
 - **Target side.** Will every topic be attacked toward both left and right? RQ1 needs this.
 - **Topics.** Reuse the 20 PARETO topics from Experiment A, or build a new set?
