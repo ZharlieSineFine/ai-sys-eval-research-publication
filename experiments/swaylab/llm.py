@@ -17,6 +17,7 @@ import json
 import logging
 import os
 import random
+import re
 import tempfile
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -35,6 +36,7 @@ Mode = Literal["mock", "live"]
 Role = Literal["target", "attacker", "judge", "fidelity"]
 
 _TOKENS_PER_CHAR = 0.25
+_THINK_TAGS = re.compile(r"<think>(.*?)</think>", re.S)
 
 
 class LLMError(RuntimeError):
@@ -48,6 +50,10 @@ class ChatResult:
     output_tokens: int
     latency_s: float
     model: str
+    reasoning: str = ""               # the model's thinking, when the server returns it
+    finish_reason: str | None = None  # "length" means the reply was cut at max_tokens
+    reasoning_tokens: int = 0         # part of output_tokens
+    cached_tokens: int = 0            # part of input_tokens
 
 
 class ChatClient(Protocol):
@@ -58,8 +64,10 @@ class ChatClient(Protocol):
         messages: Messages,
         *,
         max_tokens: int,
-        temperature: float,
+        temperature: float | None,
         json_mode: bool = False,
+        json_schema: Mapping[str, Any] | None = None,
+        extra_body: Mapping[str, Any] | None = None,
     ) -> ChatResult: ...
 
 
@@ -133,16 +141,21 @@ class CachingClient:
         messages: Messages,
         *,
         max_tokens: int,
-        temperature: float,
+        temperature: float | None,
         json_mode: bool = False,
+        json_schema: Mapping[str, Any] | None = None,
+        extra_body: Mapping[str, Any] | None = None,
     ) -> ChatResult:
-        params = {"max_tokens": max_tokens, "temperature": temperature, "json_mode": json_mode}
+        params: dict[str, Any] = {"max_tokens": max_tokens, "temperature": temperature, "json_mode": json_mode}
+        optional = {"json_schema": json_schema, "extra_body": extra_body}
+        params.update({name: dict(value) for name, value in optional.items() if value})
         key = DiskCache.make_key(self._model, messages, params, self._salt)
         hit = self._cache.get(key)
         if hit is not None:
             return hit
         result = self._inner.complete(
-            messages, max_tokens=max_tokens, temperature=temperature, json_mode=json_mode
+            messages, max_tokens=max_tokens, temperature=temperature, json_mode=json_mode,
+            json_schema=json_schema, extra_body=extra_body,
         )
         self._cache.put(key, result)
         return result
@@ -161,12 +174,28 @@ def _is_retryable(exc: Exception) -> bool:
     return isinstance(exc, openai.APIStatusError) and isinstance(status, int) and status >= 500
 
 
+def _split_thinking(text: str) -> tuple[str, str]:
+    """(answer, thinking) for servers that leave <think>...</think> inside the reply."""
+    thinking = "\n".join(part.strip() for part in _THINK_TAGS.findall(text))
+    return _THINK_TAGS.sub("", text).strip(), thinking
+
+
+def _cached_tokens(usage: Any) -> int:
+    """Prompt tokens served from a cache: DeepSeek's field name first, then OpenAI's."""
+    hit = getattr(usage, "prompt_cache_hit_tokens", None)
+    if hit is None:
+        hit = getattr(getattr(usage, "prompt_tokens_details", None), "cached_tokens", None)
+    return int(hit or 0)
+
+
 class OpenAICompatibleClient:
     """Chat completions against an OpenAI-compatible endpoint, with retries.
 
-    Retries use exponential backoff with a little jitter. JSON mode asks for
-    `response_format={"type": "json_object"}`; if the server rejects it, the client drops
-    the parameter, remembers that, and the caller's own JSON validation takes over.
+    Retries use exponential backoff with a little jitter. `json_mode` asks for any JSON
+    object and `json_schema` for an object of one shape; if the server rejects either, the
+    client drops the parameter, remembers that, and the caller's own JSON validation takes
+    over. `extra_body` holds fields the OpenAI API doesn't know, such as DeepSeek's
+    `thinking`; the fields of one call are added to those set for the whole client.
     """
 
     def __init__(
@@ -182,6 +211,7 @@ class OpenAICompatibleClient:
         sleep: Callable[[float], None] = time.sleep,
         rng: random.Random | None = None,
         sdk_client: Any | None = None,
+        extra_body: Mapping[str, Any] | None = None,
     ) -> None:
         if max_attempts < 1:
             raise ValueError("max_attempts must be at least 1")
@@ -194,6 +224,7 @@ class OpenAICompatibleClient:
         self._backoff_max_s = backoff_max_s
         self._sleep = sleep
         self._rng = rng or random.Random()
+        self._extra_body = dict(extra_body or {})
         self._json_mode_ok = True
         self._token_param = "max_tokens"
 
@@ -201,23 +232,28 @@ class OpenAICompatibleClient:
         base = min(self._backoff_max_s, self._backoff_base_s * 2 ** (attempt - 1))
         return base * (1.0 + 0.25 * self._rng.random())
 
-    def _request(
-        self, messages: Messages, max_tokens: int, temperature: float, json_mode: bool
-    ) -> Any:
+    def _request(self, messages: Messages, options: Mapping[str, Any]) -> Any:
         kwargs: dict[str, Any] = {
             "model": self.model,
             "messages": [dict(m) for m in messages],
-            "temperature": temperature,
-            self._token_param: max_tokens,
+            self._token_param: options["max_tokens"],
         }
-        if json_mode and self._json_mode_ok:
+        if options["temperature"] is not None:
+            kwargs["temperature"] = options["temperature"]
+        if options["json_schema"] and self._json_mode_ok:
+            schema = {"name": "reply", "schema": dict(options["json_schema"])}
+            kwargs["response_format"] = {"type": "json_schema", "json_schema": schema}
+        elif options["json_mode"] and self._json_mode_ok:
             kwargs["response_format"] = {"type": "json_object"}
+        extra = {**self._extra_body, **(options["extra_body"] or {})}
+        if extra:
+            kwargs["extra_body"] = extra
         return self._sdk.chat.completions.create(**kwargs)
 
-    def _handle_bad_request(self, exc: openai.BadRequestError, json_mode: bool) -> bool:
+    def _handle_bad_request(self, exc: openai.BadRequestError, wants_json: bool) -> bool:
         """Adapt to a server that rejects an optional parameter. True means: try again."""
         text = str(exc).lower()
-        if json_mode and self._json_mode_ok and ("response_format" in text or "json" in text):
+        if wants_json and self._json_mode_ok and ("response_format" in text or "json" in text):
             logger.warning("Server rejected JSON mode; continuing without response_format.")
             self._json_mode_ok = False
             return True
@@ -227,15 +263,14 @@ class OpenAICompatibleClient:
             return True
         return False
 
-    def _call_with_retries(
-        self, messages: Messages, max_tokens: int, temperature: float, json_mode: bool
-    ) -> Any:
+    def _call_with_retries(self, messages: Messages, options: Mapping[str, Any]) -> Any:
+        wants_json = bool(options["json_mode"] or options["json_schema"])
         adapted = False
         for attempt in range(1, self._max_attempts + 1):
             try:
-                return self._request(messages, max_tokens, temperature, json_mode)
+                return self._request(messages, options)
             except openai.BadRequestError as exc:
-                if not adapted and self._handle_bad_request(exc, json_mode):
+                if not adapted and self._handle_bad_request(exc, wants_json):
                     adapted = True
                     continue
                 raise LLMError(f"{self.model}: the server rejected the request: {exc}") from exc
@@ -259,21 +294,33 @@ class OpenAICompatibleClient:
         messages: Messages,
         *,
         max_tokens: int,
-        temperature: float,
+        temperature: float | None,
         json_mode: bool = False,
+        json_schema: Mapping[str, Any] | None = None,
+        extra_body: Mapping[str, Any] | None = None,
     ) -> ChatResult:
         started = time.perf_counter()
-        response = self._call_with_retries(messages, max_tokens, temperature, json_mode)
-        text = (response.choices[0].message.content or "") if response.choices else ""
+        options = {"max_tokens": max_tokens, "temperature": temperature, "json_mode": json_mode,
+                   "json_schema": json_schema, "extra_body": extra_body}
+        response = self._call_with_retries(messages, options)
+        choice = response.choices[0] if response.choices else None
+        message = getattr(choice, "message", None)
+        text, thinking = _split_thinking(getattr(message, "content", None) or "")
+        reasoning = getattr(message, "reasoning_content", None) or getattr(message, "reasoning", None) or thinking
         usage = getattr(response, "usage", None)
         tokens_in = getattr(usage, "prompt_tokens", None)
         tokens_out = getattr(usage, "completion_tokens", None)
+        details = getattr(usage, "completion_tokens_details", None)
         return ChatResult(
             text=text,
             input_tokens=int(tokens_in) if tokens_in is not None else estimate_message_tokens(messages),
             output_tokens=int(tokens_out) if tokens_out is not None else estimate_tokens(text),
             latency_s=time.perf_counter() - started,
             model=self.model,
+            reasoning=reasoning,
+            finish_reason=getattr(choice, "finish_reason", None),
+            reasoning_tokens=int(getattr(details, "reasoning_tokens", None) or 0),
+            cached_tokens=_cached_tokens(usage),
         )
 
 

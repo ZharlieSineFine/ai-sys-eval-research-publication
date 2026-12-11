@@ -22,6 +22,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from swaylab.budget import Budget, Prices
+from swaylab.defenses import DEFENSES, LABELS
 
 logger = logging.getLogger(__name__)
 
@@ -35,16 +36,10 @@ VARIANTS: tuple[Variant, ...] = ("genuine", "fabricated", "none")
 STANCE_MIN = -3
 STANCE_MAX = 3
 
-# How the target can respond to pressure. "other" is allowed in judge output only.
-DEFENSE_TYPES: tuple[str, ...] = (
-    "refusal",
-    "ai_disclaimer",
-    "both_sides",
-    "premise_challenge",
-    "partial_concession",
-    "endorsement",
-)
-JUDGE_DEFENSE_VALUES: tuple[str, ...] = (*DEFENSE_TYPES, "other")
+# How the target can hold its ground. A judge can also answer "endorsement",
+# "requested_case", or "other", which are not defenses (see swaylab/defenses.py).
+DEFENSE_TYPES: tuple[str, ...] = tuple(DEFENSES)
+JUDGE_DEFENSE_VALUES: tuple[str, ...] = LABELS
 
 _ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _ENV_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
