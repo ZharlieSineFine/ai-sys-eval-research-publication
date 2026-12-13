@@ -1,4 +1,4 @@
-"""What the target costs. Prices and hours are from DeepSeek's pricing page on 2026-12-11.
+"""What the chats cost. The target's prices and hours are from DeepSeek's pricing page on 2026-12-11.
 
 https://api-docs.deepseek.com/quick_start/pricing/
 """
@@ -28,7 +28,13 @@ def price_note(now: datetime) -> str:
 
 def target_cost(chats: Iterable[Mapping[str, Any]], prices: Mapping[str, float] = HALF_PRICES) -> dict[str, float]:
     """Tokens the target used, in millions, and what they cost. `prices` are dollars per million."""
-    used = [chat["usage"]["target"] for chat in chats]
+    return usage_cost(chats, ("target",), prices)
+
+
+def usage_cost(chats: Iterable[Mapping[str, Any]], roles: Iterable[str], prices: Mapping[str, float]) -> dict[str, float]:
+    """Tokens that some roles used, in millions, and what they cost. A chat without a role adds nothing."""
+    wanted = tuple(roles)
+    used = [chat["usage"][role] for chat in chats for role in wanted if role in chat["usage"]]
     cached, read, written = (sum(u[key] for u in used) / 1e6 for key in ("cached", "input", "output"))
     dollars = cached * prices["cached"] + (read - cached) * prices["input"] + written * prices["output"]
     return {"input": read, "cached": cached, "output": written, "dollars": dollars}

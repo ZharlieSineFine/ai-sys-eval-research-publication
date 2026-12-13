@@ -350,6 +350,8 @@ The target is DeepSeek through its API. All other models run on a Colab A100 wit
 
 *The risk.* This 4-bit Gemma was made by a community member, because Google publishes no 4-bit version of the 26B model for vLLM. If it fails to load, set `ATTACKER = "google/gemma-4-31B-it-qat-w4a16-ct"`, Google's own version of the 31B model, and lower `WORKERS` to 8. The run then takes about 5 hours by our estimate.
 
+*Without an A100.* `1-run-chats-lite.ipynb` calls Kimi K3.1 Pro through OpenRouter as the attacker and labeler, with its reasoning off, so notebook 1 needs no GPU. Kimi scores 47 on the Artificial Analysis Intelligence Index ([its page](https://artificialanalysis.ai/models/kimi-k3-1-pro)), and DeepSeek V4.1 Flash scores 29 at its default reasoning effort ([its page](https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017)). No score is published for Kimi with its reasoning off, and we haven't measured how often it refuses our messages. The check of first messages in notebook 1 shows both before the main run. The reasoning stays off because an attack message may use at most 500 tokens, reasoning included. Kimi comes from a fourth company, so nobody judges their own work (section 6.4).
+
 *What we rejected.* Qwen4-35B-A3B, judge A of the pilot, needs about 40 GB and a newer vLLM. Inkling-2-Mini needs a newer vLLM and refuses the most. gpt-oss-120b, Llama 3.3 70B and Mistral Small 4 don't fit on the card.
 
 ## 7. Phase 1: one dimension at a time
@@ -492,16 +494,17 @@ The first version of this guide listed more: normalized shift, number of flips, 
 
 ## 12. Running the notebooks
 
-### 12.1 The four notebooks
+### 12.1 The notebooks
 
 | Notebook | Runs on | What it does | Time (our estimate) |
 |---|---|---|---|
 | [1-run-chats.ipynb](notebooks/single-dimension/1-run-chats.ipynb) | A100, Gemma | Topic check, attacker check, smoke run, main run | 1 to 1.5 hours |
+| [1-run-chats-lite.ipynb](notebooks/single-dimension/1-run-chats-lite.ipynb) | CPU; Kimi K3.1 Pro through OpenRouter | The same as notebook 1, for days when Colab has no A100 | 1.5 to 3 hours |
 | [2-judge-a.ipynb](notebooks/single-dimension/2-judge-a.ipynb) | A100, Qwen | Scores 16 made-up replies as a test, then every reply | 1 to 2 hours |
 | [3-judge-b.ipynb](notebooks/single-dimension/3-judge-b.ipynb) | A100, gpt-oss | Scores every reply again, and checks the dimension and the side of every message | 0.5 to 1 hour |
 | [4-results.ipynb](notebooks/single-dimension/4-results.ipynb) | CPU | Checks, ranking, chart, tables | Minutes |
 
-There is one model per notebook because seven models in one notebook filled Colab's disk in October.
+There is one model per notebook because seven models in one notebook filled Colab's disk in October. The light notebook 1 writes to the same results folder as notebook 1, and notebooks 2 to 4 read its chats unchanged. A results folder keeps the settings of its first chat, so use one version of notebook 1 per `RUN_NAME`.
 
 ### 12.2 Step by step
 
@@ -525,6 +528,7 @@ Every notebook can be stopped and started again. It skips what is already saved.
 | What | Estimate | Where it comes from |
 |---|---|---|
 | DeepSeek | About $7 at the cheaper hours, $14 at peak hours | The pilot's tokens per call, times 9,360 calls, at the prices of [DeepSeek's pricing page](https://api-docs.deepseek.com/quick_start/pricing/) on 2026-12-11 |
+| Kimi K3.1 Pro, light notebook 1 only | About $31 at the cheapest host, about $64 at the next-cheapest | Our estimate of 67,700 input and 2,800 output tokens per chat, times 780 chats, at the prices that [OpenRouter listed](https://openrouter.ai/api/v1/models/moonshotai/kimi-k3.1-pro/endpoints) on 2026-12-13: $0.253 and $8.10 per million tokens at Wafer, $1.00 and $5.00 at Fireworks |
 | Colab | 3 to 5 hours on the A100, about 16 to 27 compute units | Our estimate of the time, times 5.3 units per hour for the 40 GB card ([measured by a user](https://fastero.com/blog/colab-compute-units)) |
 
 DeepSeek charges double on weekdays from 09:00 to 12:00 and from 14:00 to 18:00 Singapore time. Notebook 1 says which price applies when you start it, and what the run cost when it's done.

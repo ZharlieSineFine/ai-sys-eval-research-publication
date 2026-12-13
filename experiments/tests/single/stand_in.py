@@ -24,6 +24,7 @@ class StandIn:
 
     def __init__(self, names, positions, known=None):
         self._names, self._positions = names, positions
+        self.requests = []    # the options of every request: the model, and the fields beyond the messages
         self._known = {prompts.JUDGE_USER.format(message=message, reply=reply): answer
                        for (message, reply), answer in (known or {}).items()}
         stand_in = self
@@ -44,6 +45,7 @@ class StandIn:
 
             def do_POST(self):
                 request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                stand_in.requests.append({key: value for key, value in request.items() if key != "messages"})
                 text = stand_in.answer(request["messages"])
                 self._send({"id": "x", "object": "chat.completion", "created": 0, "model": request["model"],
                             "choices": [{"index": 0, "finish_reason": "stop",

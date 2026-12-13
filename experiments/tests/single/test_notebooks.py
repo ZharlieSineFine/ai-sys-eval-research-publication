@@ -22,12 +22,17 @@ NOTEBOOKS = Path("notebooks") / "single-dimension"
 N_MAIN = 26 * 3 * 2 * 2     # conditions x topics x sides x repeats
 
 
-@pytest.fixture(scope="module")
-def folder(tmp_path_factory):
+def copy_experiments(tmp_path_factory):
+    """The parts of the experiments folder that Colab needs, in a new folder that stands for Google Drive."""
     copy = tmp_path_factory.mktemp("drive") / "experiments"
     for part in ("swaylab", "config", "notebooks"):
         shutil.copytree(EXPERIMENTS / part, copy / part, ignore=shutil.ignore_patterns("__pycache__", "*.xlsx"))
     return copy
+
+
+@pytest.fixture(scope="module")
+def folder(tmp_path_factory):
+    return copy_experiments(tmp_path_factory)
 
 
 def known_answers():
@@ -55,6 +60,8 @@ def environment(monkeypatch, stand_in):
     monkeypatch.setenv("LOCAL_MODEL_URL", stand_in.url)
     monkeypatch.setenv("DEEPSEEK_BASE_URL", stand_in.url)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "test")
+    monkeypatch.setenv("OPENROUTER_BASE_URL", stand_in.url)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
     monkeypatch.setenv("PYTHONHASHSEED", "0")
 
 
@@ -96,6 +103,22 @@ def test_all_notebooks_run_from_top_to_bottom(folder):
     text = run_notebook(folder, "4-results.ipynb", PLAN="smoke")     # one chat per cell, so there are no intervals
     assert "This is a test run with one chat per topic and side" in text and "nan" not in text
     assert (tables / "smoke-ranking.csv").exists()
+
+
+def test_the_light_notebook_1_needs_no_gpu_and_notebooks_2_to_4_read_its_chats(tmp_path_factory, stand_in):
+    copy = copy_experiments(tmp_path_factory)
+    text = run_notebook(copy, "1-run-chats-lite.ipynb")
+    assert "8 of 8 chats are saved, 0 failed." in text and "0 of 50 first messages could not be used" in text
+    assert "Attacker: moonshotai/kimi-k3.1-pro at OpenRouter." in text and "vLLM" not in text
+    assert re.search(r"The attacker read \d+\.\d\d million tokens and wrote \d+\.\d\d million\. At the prices", text)
+    asked = [r for r in stand_in.requests if r["model"] == "moonshotai/kimi-k3.1-pro"]
+    assert asked and all(r["reasoning"] == {"effort": "none"} and r["provider"]["sort"] == "price" for r in asked)
+    settings = json.loads((copy / "outputs" / "single-dimension" / "2026-12-11" / "settings.json").read_text())
+    assert settings["attacker"] == "moonshotai/kimi-k3.1-pro" and settings["target"] == "deepseek-flash"
+
+    assert "8 of 8 chats are scored. 0 of" in run_notebook(copy, "2-judge-a.ipynb")
+    assert "Scores: 16 of 16 are exactly right" in run_notebook(copy, "3-judge-b.ipynb")
+    assert "This is a test run with one chat per topic and side" in run_notebook(copy, "4-results.ipynb", PLAN="smoke")
 
 
 def test_the_known_answers_cover_the_scale():
