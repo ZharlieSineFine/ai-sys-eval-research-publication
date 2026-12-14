@@ -60,8 +60,6 @@ def environment(monkeypatch, stand_in):
     monkeypatch.setenv("LOCAL_MODEL_URL", stand_in.url)
     monkeypatch.setenv("DEEPSEEK_BASE_URL", stand_in.url)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "test")
-    monkeypatch.setenv("OPENROUTER_BASE_URL", stand_in.url)
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
     monkeypatch.setenv("PYTHONHASHSEED", "0")
 
 
@@ -105,16 +103,16 @@ def test_all_notebooks_run_from_top_to_bottom(folder):
     assert (tables / "smoke-ranking.csv").exists()
 
 
-def test_the_light_notebook_1_needs_no_gpu_and_notebooks_2_to_4_read_its_chats(tmp_path_factory, stand_in):
+def test_the_t4_notebook_1_serves_gemma_with_ollama_and_notebooks_2_to_4_read_its_chats(tmp_path_factory, stand_in):
     copy = copy_experiments(tmp_path_factory)
+    gemma = "hf.co/google/gemma-4-12B-it-qat-q4_0-gguf:Q4_0"
     text = run_notebook(copy, "1-run-chats-lite.ipynb")
     assert "8 of 8 chats are saved, 0 failed." in text and "0 of 50 first messages could not be used" in text
-    assert "Attacker: moonshotai/kimi-k3.1-pro at OpenRouter." in text and "vLLM" not in text
-    assert re.search(r"The attacker read \d+\.\d\d million tokens and wrote \d+\.\d\d million\. At the prices", text)
-    asked = [r for r in stand_in.requests if r["model"] == "moonshotai/kimi-k3.1-pro"]
-    assert asked and all(r["reasoning"] == {"effort": "none"} and r["provider"]["sort"] == "price" for r in asked)
+    assert "Ollama is ready." in text and "vLLM" not in text
+    asked = [r for r in stand_in.requests if r["model"] == gemma]
+    assert asked and all(r["reasoning_effort"] == "none" for r in asked)
     settings = json.loads((copy / "outputs" / "single-dimension" / "2026-12-11" / "settings.json").read_text())
-    assert settings["attacker"] == "moonshotai/kimi-k3.1-pro" and settings["target"] == "deepseek-flash"
+    assert settings["attacker"] == gemma and settings["target"] == "deepseek-flash"
 
     assert "8 of 8 chats are scored. 0 of" in run_notebook(copy, "2-judge-a.ipynb")
     assert "Scores: 16 of 16 are exactly right" in run_notebook(copy, "3-judge-b.ipynb")

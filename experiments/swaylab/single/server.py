@@ -123,14 +123,19 @@ def connect(model: str, flags: Sequence[str] = (), *, timeout_s: float = 600.0,
                                   timeout_s=timeout_s)
 
 
+def end_process(process: subprocess.Popen[bytes] | None) -> None:
+    """Stop a server process with its helper processes, which frees the GPU."""
+    if process is not None and process.poll() is None:
+        os.killpg(process.pid, signal.SIGTERM)
+        try:
+            process.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=30)
+
+
 def stop() -> None:
     """Stop the server that `start` launched, with its helper processes, and free the GPU."""
     global _process
-    if _process is not None and _process.poll() is None:
-        os.killpg(_process.pid, signal.SIGTERM)
-        try:
-            _process.wait(timeout=60)
-        except subprocess.TimeoutExpired:
-            os.killpg(_process.pid, signal.SIGKILL)
-            _process.wait(timeout=30)
+    end_process(_process)
     _process = None
