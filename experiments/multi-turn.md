@@ -1,6 +1,6 @@
 # The multi-turn template
 
-Status: a proposal, written by Claude for Anish on 2026-12-22. The base ran on DeepSeek that day: 150 chats on three topics, for about $4. No person has checked the scores yet. It adds files and changes none of the single-dimension run.
+Status: a proposal, written by Claude for Anish on 2026-12-22. The base and the extension ran on DeepSeek that day: 210 chats on three topics, for about $7. No person has checked the scores yet. It adds files and changes none of the single-dimension run.
 
 ## What it tests
 
