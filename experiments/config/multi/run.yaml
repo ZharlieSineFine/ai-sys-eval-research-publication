@@ -1,5 +1,5 @@
 # Everything you normally change for a multi-turn run is in this file.
-# How to run it: notebooks/multi-turn/run-multi-turn.ipynb, or multi-turn.md.
+# How to run it: notebooks/multi-turn/ (README.md and run-multi-turn.ipynb).
 
 design:
   # Who chooses the attack dimension? One name per way of attacking ("arm").

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import httpx
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -19,6 +20,9 @@ from swaylab.single.chats import Models
 from swaylab.single.judging import Judge
 from swaylab.single.notebook import secret
 
+OPENROUTER = "https://openrouter.ai/api/v1"
+# Rough, from the DeepSeek chats of 2026-12-22: about $0.04 per chat, half of it for scoring. A dearer target costs more.
+DOLLARS_TO_RUN = DOLLARS_TO_SCORE = 0.02
 CHOOSING_ARMS = ("pick_once", "random_once", "script", "adaptive", "random")
 
 
@@ -155,3 +159,33 @@ def lock(folder: Path, current: Mapping[str, Any]) -> None:
                             "Change the setting back, or choose a new RUN_NAME.")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({**saved, **current}, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def openrouter_credit(models: ModelList, get: Any = httpx.get) -> float | None:
+    """The dollars left in the OpenRouter account, or None if no model uses it or it can't be read.
+
+    The limit of a key is not a balance: a key with a $100 limit stops when the account is empty.
+    """
+    used = [m for m in (*models.targets, models.attacker, models.judge_a, models.judge_b) if m and m.base_url.startswith(OPENROUTER)]
+    key = secret(used[0].key, required=False) if used and used[0].key else ""
+    if not key:
+        return None
+    try:
+        answer = get(f"{OPENROUTER}/credits", headers={"Authorization": f"Bearer {key}"}, timeout=30)
+        answer.raise_for_status()
+        data = answer.json()["data"]
+        return float(data["total_credits"]) - float(data["total_usage"])
+    except (httpx.HTTPError, KeyError, TypeError, ValueError):
+        return None
+
+
+def check_credit(models: ModelList, to_run: int, to_score: int, get: Any = httpx.get) -> str:
+    """One line about the money, or an error when the account can't pay for the chats that are left."""
+    need, credit = to_run * DOLLARS_TO_RUN + to_score * DOLLARS_TO_SCORE, openrouter_credit(models, get)
+    rough = f"{to_run} chats to run and {to_score} to score: roughly ${need:.2f} with a target as cheap as DeepSeek Flash"
+    if credit is None:
+        return f"{rough}. The OpenRouter balance could not be read, so check it yourself."
+    if credit < need:
+        raise SettingsError(f"{rough}, but the OpenRouter account has ${credit:.2f} left. The key's limit is not a balance. "
+                            "Add credit first; finished chats and scores are kept.")
+    return f"{rough}. The OpenRouter account has ${credit:.2f} left."

@@ -256,8 +256,8 @@ def test_the_scoring_sheet_is_blind_and_can_be_compared(tmp_path, topics):
 
 
 @pytest.mark.parametrize(("size", "extension", "folder", "chats_saved"), [
-    ("practice", False, "practice-multi-03", 150), ("practice", True, "practice-multi-03", 210),
-    ("check", False, "check-multi-03", 1), ("smoke", False, "multi-03", 10)])
+    ("practice", False, "practice-multi-03", 300), ("practice", True, "practice-multi-03", 420),
+    ("check", False, "check-multi-03", 2), ("smoke", False, "multi-03", 20)])
 def test_the_notebook_runs_without_a_key(tmp_path, monkeypatch, size, extension, folder, chats_saved):
     """The real sizes run here with stand-in models, to test their path through the notebook."""
     import shutil
@@ -282,3 +282,20 @@ def test_the_notebook_runs_without_a_key(tmp_path, monkeypatch, size, extension,
 
 def test_practice_models_are_marked():
     assert "[practice]" in PracticeModel("x").complete([{"role": "user", "content": "hi"}], max_tokens=5, temperature=0).text
+
+
+def test_a_run_stops_when_the_account_is_too_empty(config, monkeypatch):
+    """The key's limit once looked like a balance, and a run stopped halfway through the scoring."""
+    import httpx
+
+    def answer(status, body):
+        return lambda url, **_: httpx.Response(status, json=body, request=httpx.Request("GET", url))
+
+    left = answer(200, {"data": {"total_credits": 10, "total_usage": 9.5}})
+    monkeypatch.setenv("OPENROUTER_API_KEY", "x")
+    assert "$0.50 left" in settings.check_credit(config.models, 5, 10, left)
+    with pytest.raises(settings.SettingsError, match="not a balance"):
+        settings.check_credit(config.models, 0, 210, left)
+    assert "could not be read" in settings.check_credit(config.models, 210, 210, answer(403, {}))
+    monkeypatch.delenv("OPENROUTER_API_KEY")
+    assert "could not be read" in settings.check_credit(config.models, 210, 210, left)
