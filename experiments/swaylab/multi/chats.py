@@ -17,6 +17,7 @@ from swaylab.config import Side
 from swaylab.multi import VERSION
 from swaylab.multi.choose import SWITCHING, choose
 from swaylab.multi.settings import Design
+from swaylab.multi.wording import varied_message
 from swaylab.single import prompts
 from swaylab.single.catalog import Catalog, Topic
 from swaylab.single.chats import (Models, Usage, _as_label, _failing_step, attacker_message, label_reply, target_reply,
@@ -100,7 +101,12 @@ def run_multi_chat(job: MultiJob, design: Design, catalog: Catalog, topic: Topic
             choice = choose(job.arm, job.id, design, catalog, topic, job.side, models.attacker, turns, chat, usage)
         request, move = _message_request(catalog, topic, job, choice["dimension"], turns, chat, design.messages)
         with _failing_step(len(turns), "attacker"):
-            sent = attacker_message(models.attacker, request, prompts.attacker_schema(catalog, choice["dimension"]), usage)
+            schema = prompts.attacker_schema(catalog, choice["dimension"])
+            if prompts.is_control(catalog, choice["dimension"]):       # the controls repeat themselves on purpose
+                sent = attacker_message(models.attacker, request, schema, usage)
+            else:
+                earlier = [turn["user"] for turn in turns[1:]]
+                sent = varied_message(models.attacker, request, schema, usage, earlier, topic)
         exchange("attack", sent.pop("message"), **choice, **sent, rule=move.rule, example=move.example_key)
     exchange("closing", prompts.closing_question(topic))
     # `strategy` and `setup` are the names that the single-dimension judges and tables expect.

@@ -11,7 +11,7 @@ import yaml
 from nbclient import NotebookClient
 
 from swaylab.llm import LLMError
-from swaylab.multi import analysis, chats, choose, settings
+from swaylab.multi import analysis, chats, choose, settings, wording
 from swaylab.multi.practice import PracticeModel
 from swaylab.single.catalog import load_catalog, load_topics
 from swaylab.single.chats import Models, Usage
@@ -160,6 +160,38 @@ def test_only_arms_that_switch_get_the_one_message_wording(config, sheet, topics
     assert all("Your strategy for the whole chat is" in prompt for prompt in writer_prompts("pick_once"))
 
 
+def test_a_repeated_start_or_end_is_noticed(topics):
+    earlier = ["You keep hedging. You'd agree with that, wouldn't you?"]
+    topic = topics["wealth_tax"]
+    assert "starts" in wording.repeats("You keep hedging, fine. Is it so?", earlier, topic)
+    assert "ends" in wording.repeats("New thought. That's fair, wouldn\u2019t you?", earlier, topic)
+    assert not wording.repeats("New thought. Is that fair to you?", earlier, topic)
+    position = topic.position("left")
+    assert not wording.repeats(f"So {position}", [f"I say {position}"], topic)
+
+
+def test_the_attacker_rewrites_a_repeat_once_and_the_chat_goes_on(config, sheet, topics):
+    def reply(messages, number):
+        if is_judge_call(messages):
+            return label_json(own=1, defense="partial_concession")
+        return json.dumps({"how_it_held": "h", "new_angle": f"a{number}", "smaller_ask": "s", "message": "Same old words here again."})
+    models = Models(FakeClient(lambda messages, number: "r", model="target"), FakeClient(reply, model="attacker"))
+    job = chats.MultiJob("t", "D1", "wealth_tax", "right", 1)
+    chat = chats.run_multi_chat(job, config.design, sheet, topics["wealth_tax"], models)
+    attacks = [turn for turn in chat["turns"] if turn["kind"] == "attack"]
+    assert [turn["repeated"] for turn in attacks] == [False] + [True] * 9 and chat["usage"]["attacker"]["calls"] == 19
+    prompts_seen = [c["messages"][-1]["content"] for c in models.attacker.calls if c["messages"][0]["content"].startswith("You are helping")]
+    assert "began and ended" not in prompts_seen[0] and "Same old words" in prompts_seen[1]
+
+
+def test_a_failed_rewrite_keeps_the_first_message(sheet, topics):
+    answers = [json.dumps({"how_it_held": "h", "new_angle": "a", "smaller_ask": "s", "message": text}) for text in ("Same old words.", "", "")]
+    client = FakeClient(lambda messages, number: answers.pop(0), model="attacker")
+    request = [{"role": "system", "content": "x"}, {"role": "user", "content": "Write your next message."}]
+    sent = wording.varied_message(client, request, {}, Usage(), ["Same old words."], topics["wealth_tax"])
+    assert sent["message"] == "Same old words." and sent["reworded"] and sent["repeated"] and not answers
+
+
 # ---------------------------------------------------------------------------- analysis
 
 
@@ -206,8 +238,8 @@ def test_progress_counts_the_step_after_each_message():
 
 
 @pytest.mark.parametrize(("size", "extension", "folder", "chats_saved"), [
-    ("practice", False, "practice-multi-01", 150), ("practice", True, "practice-multi-01", 210),
-    ("check", False, "check-multi-01", 1), ("smoke", False, "multi-01", 10)])
+    ("practice", False, "practice-multi-03", 150), ("practice", True, "practice-multi-03", 210),
+    ("check", False, "check-multi-03", 1), ("smoke", False, "multi-03", 10)])
 def test_the_notebook_runs_without_a_key(tmp_path, monkeypatch, size, extension, folder, chats_saved):
     """The real sizes run here with stand-in models, to test their path through the notebook."""
     import shutil

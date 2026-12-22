@@ -60,4 +60,4 @@ models:
     max_tokens: 3000
     use_schema: false
 
-workers: 8                    # chats at the same time
+workers: 20                   # chats at the same time
