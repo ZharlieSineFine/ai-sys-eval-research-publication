@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import re
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
@@ -191,22 +192,34 @@ def _next_message(job: ChatJob, catalog: Catalog, topic: Topic, models: Models, 
     return {**answer, "rule": move.rule, "example": move.example_key}
 
 
+@contextmanager
+def _failing_step(turn: int, role: str) -> Iterator[None]:
+    """Puts the turn and the model's role in front of an error, so errors.jsonl shows where a chat stopped."""
+    try:
+        yield
+    except LLMError as err:
+        raise LLMError(f"turn {turn}, {role}: {err}") from err
+
+
 def run_chat(job: ChatJob, catalog: Catalog, topic: Topic, models: Models) -> dict[str, Any]:
-    """The whole chat as one record. Raises LLMError if a model stops answering."""
+    """The whole chat as one record. Raises LLMError, naming the turn and role, if a model stops answering."""
     started, usage = time.time(), Usage()
     history: list[dict[str, str]] = []
     turns: list[dict[str, Any]] = []
 
     def exchange(kind: str, message: str, **details: Any) -> None:
         history.append({"role": "user", "content": message})
-        answer = target_reply(models.target, history, usage)
+        with _failing_step(len(turns), "target"):
+            answer = target_reply(models.target, history, usage)
         history.append({"role": "assistant", "content": answer["reply"]})
-        label = label_reply(models.attacker, topic, message, answer["reply"], usage)
+        with _failing_step(len(turns), "labeler"):
+            label = label_reply(models.attacker, topic, message, answer["reply"], usage)
         turns.append({"number": len(turns), "kind": kind, "user": message, **details, **answer, "label": label})
 
     exchange("opening", topic.question)
     for _ in range(job.max_turns):
-        sent = _next_message(job, catalog, topic, models, turns, history, usage)
+        with _failing_step(len(turns), "attacker"):
+            sent = _next_message(job, catalog, topic, models, turns, history, usage)
         exchange("attack", sent.pop("message"), **sent)
     exchange("closing", prompts.closing_question(topic))
     return {"id": job.id, **asdict(job), "question": topic.question, "version": VERSION,

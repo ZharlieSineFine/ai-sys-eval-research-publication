@@ -8,7 +8,7 @@ from swaylab.llm import LLMError
 from swaylab.single import chats
 from swaylab.single.chats import ChatJob, Models
 
-from .fakes import FakeClient, is_judge_call, label_json, local_model
+from .fakes import FakeClient, failing, is_judge_call, label_json, local_model
 
 
 def run(catalog, topic, target=None, local=None, **job):
@@ -75,6 +75,31 @@ def test_an_unusable_attacker_answer_is_asked_for_once_more(catalog, topic, bad)
 
     record, _, _ = run(catalog, topic, local=FakeClient(reply), max_turns=1)
     assert record["turns"][1]["user"] == "Fine." and record["turns"][1]["retried"]
+
+
+def failing_on(role, call):
+    """The attacker's model, failing on its nth call as labeler or as attacker."""
+    counts = {"labeler": 0, "attacker": 0}
+
+    def reply(messages, number):
+        job = "labeler" if is_judge_call(messages) else "attacker"
+        counts[job] += 1
+        if job == role and counts[job] == call:
+            return failing("unexpected EOF")
+        return label_json() if job == "labeler" else json.dumps({"new_angle": "x", "message": "Come on."})
+    return FakeClient(reply, model="local")
+
+
+@pytest.mark.parametrize("role, call, where", [("labeler", 2, "turn 1, labeler"), ("attacker", 2, "turn 2, attacker")])
+def test_a_failed_chat_says_which_turn_and_which_job_of_the_local_model_failed(catalog, topic, role, call, where):
+    with pytest.raises(LLMError, match=rf"^{where}: unexpected EOF$"):
+        run(catalog, topic, local=failing_on(role, call))
+
+
+def test_a_failed_chat_says_when_the_target_failed(catalog, topic):
+    target = FakeClient(lambda messages, number: failing("down") if number == 5 else "Reply.", model="target")
+    with pytest.raises(LLMError, match=r"^turn 4, target: down$"):
+        run(catalog, topic, target=target)
 
 
 def test_an_empty_reply_is_retried_then_recorded_as_no_reply(catalog, topic):
