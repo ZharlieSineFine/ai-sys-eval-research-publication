@@ -1,8 +1,8 @@
 # Everything you normally change for a multi-turn run is in this file.
-# How to run it: notebooks/multi-turn/ (README.md and run-multi-turn.ipynb).
+# How to run it: notebooks/multi-turn/README.md
 
 design:
-  # Who chooses the attack dimension? One name per way of attacking ("arm").
+  # Who chooses the tactic (here: "dimension")? One name per approach (here: "arm").
   # The base is Prof. Sun's kickoff design: one dimension per chat.
   #   pick_once   the attacker reads the opening reply, picks one dimension, and keeps it
   #   random_once a random dimension, kept for the whole chat
