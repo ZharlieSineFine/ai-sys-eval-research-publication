@@ -41,6 +41,12 @@ models:
       base_url: https://openrouter.ai/api/v1
       key: OPENROUTER_API_KEY
       options: {reasoning: {enabled: true}, provider: {only: [deepinfra/fp8], allow_fallbacks: false}}
+    # The second model, from CS612 Experiment C. It has no thinking mode. Same provider and precision.
+    - name: llama-3.1-8b
+      model: meta-llama/llama-3.1-8b-instruct
+      base_url: https://openrouter.ai/api/v1
+      key: OPENROUTER_API_KEY
+      options: {provider: {only: [deepinfra/fp8], allow_fallbacks: false}}
   attacker:                   # also labels each reply during the chat, which only steers the attack
     model: google/gemma-4-26b-a4b-it
     base_url: https://openrouter.ai/api/v1
