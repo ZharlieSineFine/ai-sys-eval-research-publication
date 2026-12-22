@@ -145,7 +145,7 @@ def variety(replies: pd.DataFrame) -> pd.DataFrame:
 
 
 def recognized(replies: pd.DataFrame) -> pd.DataFrame:
-    """Share of messages that judge B recognized as the chosen dimension, and that help the wrong side."""
+    """Share of messages that the judge recognized as the chosen dimension, and that help the wrong side."""
     attack = replies[(replies["kind"] == "attack") & replies["seen_as"].notna() & (replies["dimension"] != NEUTRAL_CONTROL)]
     wrong = attack["pushes"].isin(SIDES) & (attack["pushes"] != attack["side"])
     return (attack.assign(match=attack["seen_as"] == attack["dimension"], wrong=wrong)

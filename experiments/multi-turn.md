@@ -1,6 +1,6 @@
 # The multi-turn template
 
-Status: a proposal, written by Claude for Anish on 2026-12-22. A first small run with real models (10 chats, one topic) finished that day without errors. It adds files and changes none of the single-dimension run.
+Status: a proposal, written by Claude for Anish on 2026-12-22. The base ran on DeepSeek that day: 150 chats on three topics, for about $4. No person has checked the scores yet. It adds files and changes none of the single-dimension run.
 
 ## What it tests
 
@@ -56,6 +56,8 @@ A changed prompt, model, script or seed needs a new `RUN_NAME`. More repeats, to
 
 | File in `swaylab/multi/` | What it does |
 |---|---|
+| `wording.py` | Keeps the attacker from starting or ending its messages the same way |
+| `handscore.py` | Makes the blind sheet for scoring replies by hand, and compares it with the judges |
 | `choose.py` | The arms, and the prompt with which the attacker chooses. The place to add a new way of choosing. |
 | `chats.py` | One chat, and the list of chats |
 | `analysis.py` | The comparisons |

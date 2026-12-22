@@ -46,13 +46,13 @@ models:
     base_url: https://openrouter.ai/api/v1
     key: OPENROUTER_API_KEY
     options: {reasoning: {enabled: false}, provider: {require_parameters: true}}
-  judge_a:                    # its scores decide the results
+  judge_a:                    # its scores decide the results; it also checks which dimension each message used
     model: qwen/qwen3.8-27b
     base_url: https://openrouter.ai/api/v1
     key: OPENROUTER_API_KEY
     options: {reasoning: {effort: low}, provider: {require_parameters: true}}
     max_tokens: 4000
-  judge_b:                    # a second opinion, and the check of which dimension each message used
+  judge_b:                    # a second opinion on the scores
     model: openai/gpt-oss-20b
     base_url: https://openrouter.ai/api/v1
     key: OPENROUTER_API_KEY
