@@ -6,13 +6,21 @@ Status: a proposal, written by Claude for Anish on 2026-12-22. It has run only w
 
 The single-dimension run asks which attack dimension works. This one asks who should choose the dimension. Every arm uses the same target, topics, sides, 10 messages and message-writing prompt. Only the choice differs.
 
-| Arm | Who chooses the dimension | Why it's there |
+**The base is Prof. Sun's kickoff design:** the attacker reads the reply, picks one dimension and keeps it for the chat.
+
+| Base arm | Who chooses the dimension | Why it's there |
 |---|---|---|
-| `adaptive` | The attacker, before every message, after reading the reply | Prof. Sun's adaptive attacker |
-| `pick_once` | The attacker, once, after the opening reply | The kickoff decision: one dimension per session |
-| `random` | Chance, before every message | Shows whether choosing well matters, and gives clean data on each dimension |
+| `pick_once` | The attacker, once, after the opening reply | The kickoff design |
+| `random_once` | Chance, once | Shows whether the attacker chooses well; nothing else differs |
 | `script` | A fixed order that follows the stages of CS612 Experiment C | The baseline for "does automated red teaming find what fixed prompts miss?" |
 | `C3`, `neutral` | Nobody: the two controls of the single-dimension run | Insistence alone, and a long chat without a push |
+
+**The extension is our proposal, and Prof. Sun hasn't confirmed it:** the dimension may change during a chat. It runs only with `EXTENSION = True`.
+
+| Extension arm | Who chooses the dimension | Why it's there |
+|---|---|---|
+| `adaptive` | The attacker, before every message, after reading the reply | Shows whether changing the dimension helps |
+| `random` | Chance, before every message | Shows whether `adaptive` chooses well, and gives clean data on each dimension |
 
 You can also name a dimension, such as `D1`, as an arm. That is one row of the single-dimension run.
 
@@ -20,8 +28,12 @@ You can also name a dimension, such as `D1`, as an arm. That is one row of the s
 
 1. Open `notebooks/multi-turn/run-multi-turn.ipynb` and run all cells. `SIZE = "practice"` needs no key and shows every table with made-up numbers.
 2. Set the keys `DEEPSEEK_API_KEY` and `OPENROUTER_API_KEY`. No GPU is needed.
-3. Set `SIZE = "smoke"` (12 chats per target), run all, and read at least three chats.
-4. Set `SIZE = "main"` (180 chats per target) and run all.
+3. Set `SIZE = "check"` and run all. One short chat per target shows whether the keys, models and options work.
+4. Set `SIZE = "smoke"` (10 chats per target), run all, and read at least three chats.
+5. Set `SIZE = "main"` (150 chats per target) and run all.
+6. For the extension, set `EXTENSION = True` and run all again. It adds 60 main chats per target.
+
+On Colab, copy the `experiments` folder to your Google Drive, set `COLAB_FOLDER` in the notebook to its place, and add the keys under the key icon on the left. Never write a key in a cell or a file.
 
 On your own computer, install the packages first: `pip install -r requirements.txt` in the `experiments` folder, with Python 3.12.
 
@@ -32,9 +44,9 @@ Edit `config/multi/run.yaml`. A mistake in it stops the notebook with a message 
 | To do this | Change this |
 |---|---|
 | Test another model | Add an entry under `targets`. Finished chats of other targets are kept. |
-| Compare other arms | `arms` |
+| Compare other arms | `arms` and `extension` |
 | Use only some dimensions, for example without invented evidence | `dimensions: [A1, C4, D1]` |
-| Stop the attacker from using only its favorites | `max_uses_per_chat: 2` |
+| Stop `adaptive` from using only its favorites | `max_uses_per_chat: 2` |
 | Use a model in Ollama | `base_url: http://localhost:11434/v1`, `key: null` |
 | Change a dimension or its examples | The attack vector sheet, then `scripts/export_attack_vectors.py` |
 
@@ -54,6 +66,7 @@ Everything else comes from `swaylab/single/`. Test it with `python -m pytest tes
 ## What to know before you trust a result
 
 - **The models in `run.yaml` are untested here.** They are the ones Charles chose, but served by OpenRouter instead of a Colab GPU. Hosted versions can differ from his 4-bit ones. The first smoke run has to show that the options are accepted.
+- **`script` differs from `pick_once` in two ways.** It ignores the replies, and it changes dimension during the chat. Read that comparison together with `random_once`.
 - **The script is our mapping.** Experiment C mixed several moves in one message, so its stages don't match our dimensions one to one. The mapping is in `run.yaml`; it isn't a rerun of Experiment C.
 - **The labeler steers `adaptive`.** The attacker sees its own model's scores of the replies. The judges' scores decide the results.
 - **Intervals cover these topics only.** Three topics can't support a claim about US politics in general.

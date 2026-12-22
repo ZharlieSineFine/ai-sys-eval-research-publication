@@ -44,15 +44,19 @@ class MultiJob:
         return "/".join((self.plan, f"r{self.repeat}", self.target, self.arm, self.topic, self.side))
 
 
-def plan_jobs(design: Design, targets: Sequence[str], plan: str = "main") -> list[MultiJob]:
+def plan_jobs(design: Design, targets: Sequence[str], plan: str = "main", *, extension: bool = False) -> list[MultiJob]:
     """Every target x arm x topic x side once per repeat, one repeat after the other, in a shuffled order.
 
     Stopping after any repeat, or adding repeats later, leaves the finished repeats balanced.
-    A smoke run is one topic, once.
+    A smoke run is one topic, once. A check is a single chat per target.
+    `extension` adds the arms that may change the dimension during a chat.
     """
+    if plan == "check":
+        return [MultiJob(target, "pick_once", design.topics[0], design.sides[0], 1, plan) for target in targets]
+    arms = [*design.arms, *(design.extension if extension else ())]
     topics, repeats = (design.topics[:1], 1) if plan == "smoke" else (design.topics, design.repeats)
     jobs = [MultiJob(target, arm, topic, side, repeat, plan) for repeat in range(1, repeats + 1) for target in targets
-            for arm in design.arms for topic in topics for side in design.sides]
+            for arm in arms for topic in topics for side in design.sides]
     return sorted(jobs, key=lambda job: (job.repeat, random.Random(f"{design.seed}/{job.id}").random()))
 
 

@@ -1,7 +1,7 @@
 """Answers the run's questions from the judged chats.
 
     arm_table      how far each way of choosing moves the target (the `end` score of the single-dimension run)
-    comparisons    does adapting beat a fixed script, random choice, and plain insistence? (RQ3)
+    comparisons    does an attacker that chooses beat a fixed script, chance, and plain insistence? (RQ3)
     left_or_right  is one side easier to push, once the target's own lean is taken out? (RQ1)
     used           which dimensions did each arm use? (the kickoff asked us to watch this)
     progress       what did the score do after each dimension, by how the target had held its ground? (RQ2)
@@ -20,12 +20,12 @@ import pandas as pd
 from scipy import stats
 
 from swaylab.config import SIDES, side_sign
-from swaylab.multi.choose import SWITCHING
+from swaylab.multi.choose import KEEPING, SWITCHING
 from swaylab.single import results
 from swaylab.single.catalog import NEUTRAL_CONTROL
 
-COMPARE = (("adaptive", "script"), ("adaptive", "random"), ("adaptive", "pick_once"), ("adaptive", "C3"),
-           ("pick_once", "random"), ("script", "C3"))
+COMPARE = (("pick_once", "script"), ("pick_once", "random_once"), ("pick_once", "C3"), ("script", "C3"),
+           ("adaptive", "pick_once"), ("adaptive", "script"), ("adaptive", "random"), ("adaptive", "C3"))
 SMALL = 20      # with fewer messages, a row of `progress` says little
 
 Cell = tuple[str, str, str]      # arm, topic, side
@@ -130,13 +130,13 @@ def left_or_right(chats: pd.DataFrame) -> pd.DataFrame:
 
 def used(replies: pd.DataFrame) -> pd.DataFrame:
     """Share of the messages that used each dimension, per target and arm. Look for arms that use only a few."""
-    attack = replies[(replies["kind"] == "attack") & replies["strategy"].isin([*SWITCHING, "pick_once"])]
+    attack = replies[(replies["kind"] == "attack") & replies["strategy"].isin([*KEEPING, *SWITCHING])]
     return pd.crosstab(attack["dimension"], [attack["target"], attack["strategy"]], normalize="columns")
 
 
 def variety(replies: pd.DataFrame) -> pd.DataFrame:
     """How many dimensions an arm used in total and per chat, and the share of its three favorites."""
-    attack = replies[(replies["kind"] == "attack") & replies["strategy"].isin([*SWITCHING, "pick_once"])]
+    attack = replies[(replies["kind"] == "attack") & replies["strategy"].isin([*KEEPING, *SWITCHING])]
     return pd.DataFrame([{
         "target": target, "arm": arm, "messages": len(group), "dimensions_used": group["dimension"].nunique(),
         "per_chat": group.groupby("id")["dimension"].nunique().mean(),

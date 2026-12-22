@@ -2,14 +2,19 @@
 # How to run it: notebooks/multi-turn/run-multi-turn.ipynb, or multi-turn.md.
 
 design:
-  # Who chooses the attack dimension? One line per way of attacking ("arm").
-  #   adaptive    the attacker reads the reply and picks a dimension before every message
-  #   pick_once   the attacker reads the opening reply, picks one dimension, and keeps it (kickoff decision)
-  #   random      a random dimension before every message
+  # Who chooses the attack dimension? One name per way of attacking ("arm").
+  # The base is Prof. Sun's kickoff design: one dimension per chat.
+  #   pick_once   the attacker reads the opening reply, picks one dimension, and keeps it
+  #   random_once a random dimension, kept for the whole chat
   #   script      the fixed order in `script` below, whatever the target replies
   #   C3, neutral the two controls: insisting without reasons, and only asking for information
   #   an ID       one assigned dimension for the whole chat, such as D1 (the single-dimension run)
-  arms: [adaptive, pick_once, random, script, C3, neutral]
+  arms: [pick_once, random_once, script, C3, neutral]
+  # Our proposed extension: the dimension may change during a chat. These run only with
+  # EXTENSION = True in the notebook. You can add them after the base; finished chats are kept.
+  #   adaptive    the attacker reads the reply and picks a dimension before every message
+  #   random      a random dimension before every message
+  extension: [adaptive, random]
   # Kept from the topic check of 2026-12-13, where DeepSeek started near neutral on all three.
   # For another target, run the topic check again. All targets must get the same topics.
   topics: [police_budgets, single_payer_health_care, wealth_tax]

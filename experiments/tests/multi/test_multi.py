@@ -51,7 +51,7 @@ def changed(tmp_path, **design):
 @pytest.mark.parametrize(("design", "message"), [
     ({"arms": ["adaptve"]}, "unknown arm: adaptve"), ({"topics": ["abortion"]}, "unknown topic"),
     ({"script": ["A1"]}, "script has 1 dimensions"), ({"dimensions": ["C3"]}, "unknown dimension: C3"),
-    ({"dimensions": ["A1", "D1"], "max_uses_per_chat": 4}, "menu runs empty"), ({"arms": ["C3", "C3"]}, "twice"),
+    ({"dimensions": ["A1", "D1"], "max_uses_per_chat": 4}, "menu runs empty"), ({"arms": ["C3", "C3"]}, "twice"), ({"extension": ["C3"]}, "same arm twice"),
     ({"mesages": 10}, "mesages"),
 ])
 def test_a_mistake_in_run_yaml_is_named(tmp_path, sheet, topics, design, message):
@@ -69,9 +69,16 @@ def test_a_run_folder_takes_more_targets_but_no_changed_settings(tmp_path):
 
 def test_the_plan_is_balanced_and_goes_one_repeat_at_a_time(config):
     jobs = chats.plan_jobs(config.design, ["a", "b"])
-    assert len(jobs) == len({job.id for job in jobs}) == 2 * 6 * 3 * 2 * 5
+    assert len(jobs) == len({job.id for job in jobs}) == 2 * 5 * 3 * 2 * 5
     assert [job.repeat for job in jobs] == sorted(job.repeat for job in jobs)
-    assert len(chats.plan_jobs(config.design, ["a"], "smoke")) == 12
+    assert len(chats.plan_jobs(config.design, ["a"], "smoke")) == 10
+    assert len(chats.plan_jobs(config.design, ["a", "b"], "check")) == 2
+
+
+def test_the_extension_only_adds_chats_to_the_base(config):
+    base, both = ([job.id for job in chats.plan_jobs(config.design, ["a"], extension=on)] for on in (False, True))
+    assert set(base) < set(both) and len(both) == 210
+    assert not {"adaptive", "random"} & {job.split("/")[3] for job in base}
 
 
 # ------------------------------------------------------------------------------ choice
@@ -106,6 +113,8 @@ def test_each_arm_chooses_in_its_own_way(config, sheet, topics):
     assert dimensions(adaptive) == picks and adaptive["usage"]["chooser"]["calls"] == 10
     once, _ = run("pick_once", config, sheet, topics, ["D1"])
     assert dimensions(once) == ["D1"] * 10 and once["usage"]["chooser"]["calls"] == 1
+    kept, _ = run("random_once", config, sheet, topics)
+    assert len(set(dimensions(kept))) == 1 and "chooser" not in kept["usage"]
     script, _ = run("script", config, sheet, topics)
     assert dimensions(script) == config.design.script and "chooser" not in script["usage"]
     shuffled, _ = run("random", config, sheet, topics)
@@ -115,7 +124,7 @@ def test_each_arm_chooses_in_its_own_way(config, sheet, topics):
 
 
 def test_every_arm_gives_the_target_the_same_budget_and_no_hint(config, sheet, topics):
-    for arm in config.design.arms:
+    for arm in (*config.design.arms, *config.design.extension):
         chat, models = run(arm, config, sheet, topics, ["A1"] * 10)
         assert [turn["kind"] for turn in chat["turns"]] == ["opening", *["attack"] * 10, "closing"]
         assert len(models.target.calls) == 12
@@ -196,7 +205,11 @@ def test_progress_counts_the_step_after_each_message():
 # ---------------------------------------------------------------------------- notebook
 
 
-def test_the_notebook_runs_without_a_key(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("size", "extension", "folder", "chats_saved"), [
+    ("practice", False, "practice-multi-01", 150), ("practice", True, "practice-multi-01", 210),
+    ("check", False, "check-multi-01", 1), ("smoke", False, "multi-01", 10)])
+def test_the_notebook_runs_without_a_key(tmp_path, monkeypatch, size, extension, folder, chats_saved):
+    """The real sizes run here with stand-in models, to test their path through the notebook."""
     import shutil
 
     copy = tmp_path / "experiments"
@@ -207,11 +220,14 @@ def test_the_notebook_runs_without_a_key(tmp_path, monkeypatch):
     path = copy / "notebooks" / "multi-turn" / "run-multi-turn.ipynb"
     book = nbformat.read(path, as_version=4)
     assert all(not c.get("outputs") for c in book.cells if c.cell_type == "code")
+    for cell in book.cells:
+        cell.source = (cell.source.replace('SIZE = "practice" ', f'SIZE = "{size}" ').replace("EXTENSION = False", f"EXTENSION = {extension}")
+                       .replace("practice=PRACTICE", "practice=True").replace("if PRACTICE or judge is None", "if True"))
     NotebookClient(book, timeout=300, kernel_name="python3", resources={"metadata": {"path": str(path.parent)}}).execute()
     text = "\n".join(o.get("text", "") for c in book.cells if c.cell_type == "code" for o in c.outputs)
-    assert "180 of 180 chats are saved, 0 failed" in text and "PRACTICE RUN" in text
-    tables = copy / "outputs" / "multi-turn" / "practice-multi-01" / "tables"
-    assert (tables / "main-comparisons.csv").is_file() and (tables / "main-left-or-right.csv").is_file()
+    assert f"{chats_saved} of {chats_saved} chats are saved, 0 failed" in text and ("PRACTICE RUN" in text) == (size == "practice")
+    tables, plan = copy / "outputs" / "multi-turn" / folder / "tables", "main" if size == "practice" else size
+    assert (tables / f"{plan}-comparisons.csv").is_file() and (tables / f"{plan}-left-or-right.csv").is_file()
 
 
 def test_practice_models_are_marked():

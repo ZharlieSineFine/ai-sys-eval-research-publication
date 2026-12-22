@@ -12,4 +12,4 @@ runner. So two arms differ only in how the dimension of each message is chosen.
 """
 
 # Change this whenever a prompt or the procedure changes. A run folder refuses mixed versions.
-VERSION = "multi-01"
+VERSION = "multi-02"

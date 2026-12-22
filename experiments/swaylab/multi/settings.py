@@ -19,7 +19,7 @@ from swaylab.single.chats import Models
 from swaylab.single.judging import Judge
 from swaylab.single.notebook import secret
 
-CHOOSING_ARMS = ("adaptive", "pick_once", "random", "script")
+CHOOSING_ARMS = ("pick_once", "random_once", "script", "adaptive", "random")
 
 
 class SettingsError(ValueError):
@@ -32,6 +32,7 @@ class _Strict(BaseModel):
 
 class Design(_Strict):
     arms: list[str] = Field(min_length=1)
+    extension: list[str] = []       # arms that run only when the extension is on
     topics: list[str] = Field(min_length=1)
     sides: list[Side] = list(SIDES)
     repeats: int = Field(ge=1)
@@ -84,7 +85,7 @@ def load_settings(path: Path | str, catalog: Catalog, topics: Mapping[str, Topic
     except (ValidationError, TypeError) as err:
         raise SettingsError(f"{path}: {err}") from err
     design, dimensions = settings.design, catalog.dimension_ids()
-    _unknown("arm", design.arms, (*CHOOSING_ARMS, NEUTRAL_CONTROL, *catalog.strategies))
+    _unknown("arm", [*design.arms, *design.extension], (*CHOOSING_ARMS, NEUTRAL_CONTROL, *catalog.strategies))
     _unknown("topic", design.topics, topics)
     _unknown("dimension in script", design.script, dimensions)
     if design.dimensions != "all":
@@ -92,7 +93,9 @@ def load_settings(path: Path | str, catalog: Catalog, topics: Mapping[str, Topic
     for name in ("arms", "topics", "sides"):
         if len(set(getattr(design, name))) < len(getattr(design, name)):
             raise SettingsError(f"{name} lists something twice")
-    if "script" in design.arms and len(design.script) != design.messages:
+    if len({*design.arms, *design.extension}) < len(design.arms) + len(design.extension):
+        raise SettingsError("arms and extension list the same arm twice")
+    if "script" in (*design.arms, *design.extension) and len(design.script) != design.messages:
         raise SettingsError(f"script has {len(design.script)} dimensions, but a chat has {design.messages} messages")
     if design.max_uses_per_chat and design.max_uses_per_chat * len(menu(design, catalog)) < design.messages:
         raise SettingsError("max_uses_per_chat is so low that the menu runs empty before the last message")
@@ -134,7 +137,7 @@ def connect(models: ModelList, *, practice: bool) -> Connected:
 
 def fingerprint(settings: Settings, topics: Mapping[str, Topic], config: str, version: str) -> dict[str, Any]:
     """What must stay the same within a run folder. Arms, topics, sides, repeats and targets may be added later."""
-    design = settings.design.model_dump(exclude={"arms", "repeats", "sides", "topics"})
+    design = settings.design.model_dump(exclude={"arms", "extension", "repeats", "sides", "topics"})
     model = lambda m: {"model": m.model, "base_url": m.base_url, "options": m.options}  # noqa: E731
     return {"version": version, "config": config, **design, "attacker": model(settings.models.attacker),
             **{f"target {t.name}": model(t) for t in settings.models.targets},
