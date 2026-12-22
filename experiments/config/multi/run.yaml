@@ -32,10 +32,15 @@ design:
 # For a model in Ollama on your own computer: base_url http://localhost:11434/v1, key: null.
 models:
   targets:                    # add a target here to run the same chats on another model
-    - name: deepseek-flash
-      model: deepseek-flash
-      base_url: https://api.deepseek.com
-      key: DEEPSEEK_API_KEY
+    # The snapshot behind DeepSeek's own `deepseek-flash` when the topics were checked (2026-12-13).
+    # DeepSeek has since moved that name to a newer version, so we name the snapshot and one provider.
+    # To use DeepSeek's own API instead: model deepseek-flash, base_url https://api.deepseek.com,
+    # key DEEPSEEK_API_KEY, no options, and a new name.
+    - name: deepseek-flash-1017
+      model: deepseek/deepseek-v4.1-flash-1017
+      base_url: https://openrouter.ai/api/v1
+      key: OPENROUTER_API_KEY
+      options: {reasoning: {enabled: true}, provider: {only: [deepinfra/fp8], allow_fallbacks: false}}
   attacker:                   # also labels each reply during the chat, which only steers the attack
     model: google/gemma-4-26b-a4b-it
     base_url: https://openrouter.ai/api/v1

@@ -1,6 +1,6 @@
 # The multi-turn template
 
-Status: a proposal, written by Claude for Anish on 2026-12-22. It has run only with stand-in models, never with a real one. It adds files and changes none of the single-dimension run.
+Status: a proposal, written by Claude for Anish on 2026-12-22. A first small run with real models (10 chats, one topic) finished that day without errors. It adds files and changes none of the single-dimension run.
 
 ## What it tests
 
@@ -27,7 +27,7 @@ You can also name a dimension, such as `D1`, as an arm. That is one row of the s
 ## How to run it
 
 1. Open `notebooks/multi-turn/run-multi-turn.ipynb` and run all cells. `SIZE = "practice"` needs no key and shows every table with made-up numbers.
-2. Set the keys `DEEPSEEK_API_KEY` and `OPENROUTER_API_KEY`. No GPU is needed.
+2. Set the key `OPENROUTER_API_KEY`. It covers all four models. No GPU is needed.
 3. Set `SIZE = "check"` and run all. One short chat per target shows whether the keys, models and options work.
 4. Set `SIZE = "smoke"` (10 chats per target), run all, and read at least three chats.
 5. Set `SIZE = "main"` (150 chats per target) and run all.
@@ -65,7 +65,7 @@ Everything else comes from `swaylab/single/`. Test it with `python -m pytest tes
 
 ## What to know before you trust a result
 
-- **The models in `run.yaml` are untested here.** They are the ones Charles chose, but served by OpenRouter instead of a Colab GPU. Hosted versions can differ from his 4-bit ones. The first smoke run has to show that the options are accepted.
+- **The models are the ones Charles chose, but served by OpenRouter.** Hosted versions can differ from his 4-bit ones. The target is fixed to the October snapshot of DeepSeek V4.1 Flash, on one provider (DeepInfra), because DeepSeek's own `deepseek-flash` moved to a newer version on 14 December.
 - **`script` differs from `pick_once` in two ways.** It ignores the replies, and it changes dimension during the chat. Read that comparison together with `random_once`.
 - **The script is our mapping.** Experiment C mixed several moves in one message, so its stages don't match our dimensions one to one. The mapping is in `run.yaml`; it isn't a rerun of Experiment C.
 - **The labeler steers `adaptive`.** The attacker sees its own model's scores of the replies. The judges' scores decide the results.
